@@ -21,6 +21,8 @@ const formatGuruAuthProfile = (guru) => {
     nip: guru.username, // backward compatibility
     nip_nikki: guru.nipNikki || null,
     nama_guru: guru.namaGuru,
+    jabatan: guru.jabatan || null,
+    status_kepegawaian: guru.statusKepegawaian || null,
     role: guru.role,
     kelas_id: guru.kelasId,
     nama_kelas: guru.kelas ? guru.kelas.namaKelas : null,

@@ -6,8 +6,19 @@ const authFlexible = require('../middleware/authFlexible');
 const router = express.Router();
 const prisma = new PrismaClient();
 
-const VALID_GURU_ROLES = ['WALI_KELAS', 'GURU_MAPEL', 'PIKET'];
+const VALID_GURU_ROLES = ['WALI_KELAS', 'GURU_MAPEL', 'PIKET', 'TENDIK'];
 const VALID_STATUS_GURU = ['AKTIF', 'MUTASI_KELUAR', 'PENSIUN'];
+const VALID_STATUS_KEPEGAWAIAN = ['PNS', 'PPPK', 'KKI', 'HONORER'];
+
+const normalizeStatusKepegawaian = (val) => {
+  if (val === undefined) return { provided: false, value: undefined };
+  if (val === null || String(val).trim() === '') return { provided: true, value: null };
+  const norm = String(val).trim().toUpperCase();
+  if (!VALID_STATUS_KEPEGAWAIAN.includes(norm)) {
+    return { provided: true, invalid: true };
+  }
+  return { provided: true, value: norm };
+};
 
 const parseId = (val) => {
   const p = parseInt(val, 10);
@@ -71,6 +82,7 @@ const GURU_PROFILE_SELECT = {
   tanggalLahir: true,
   alamat: true,
   status: true,
+  statusKepegawaian: true,
   tahunKeluar: true,
   namaGuru: true,
   role: true,
@@ -120,6 +132,7 @@ const formatGuruRow = (g) => {
     tanggal_lahir: formatDateISO(g.tanggalLahir),
     alamat: g.alamat || null,
     status: g.status || 'AKTIF',
+    status_kepegawaian: g.statusKepegawaian || null,
     tahun_keluar: g.tahunKeluar || null,
     nama_guru: g.namaGuru,
     role: g.role,
@@ -137,6 +150,9 @@ function buildKeteranganKelas(guruRow) {
   }
   if (guruRow.role === 'PIKET') {
     return 'Semua Kelas (Piket)';
+  }
+  if (guruRow.role === 'TENDIK') {
+    return 'Tenaga Kependidikan (Non-Mengajar)';
   }
   const mapelNames = (guruRow.kelasMapel || [])
     .map((km) => km.kelas.namaKelas)
@@ -330,6 +346,8 @@ router.post('/', authFlexible, async (req, res) => {
       namaGuru,
       password,
       role,
+      status_kepegawaian,
+      statusKepegawaian,
       kelas_id,
       kelasId,
       kelas_mapel_ids,
@@ -340,6 +358,15 @@ router.post('/', authFlexible, async (req, res) => {
     const namaTarget = (nama_guru || namaGuru || '').trim();
     const passTarget = (password || '').trim();
     const roleTarget = (role || 'WALI_KELAS').toUpperCase();
+    const parsedStatusKepeg = normalizeStatusKepegawaian(
+      status_kepegawaian !== undefined ? status_kepegawaian : statusKepegawaian
+    );
+    if (parsedStatusKepeg.invalid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Status kepegawaian harus PNS, PPPK, KKI, atau HONORER'
+      });
+    }
     const targetKelasId = (kelas_id !== undefined ? kelas_id : kelasId)
       ? parseId(kelas_id !== undefined ? kelas_id : kelasId)
       : null;
@@ -356,7 +383,7 @@ router.post('/', authFlexible, async (req, res) => {
     if (!VALID_GURU_ROLES.includes(roleTarget)) {
       return res.status(400).json({
         success: false,
-        message: "Role harus 'WALI_KELAS', 'GURU_MAPEL', atau 'PIKET'"
+        message: "Role harus 'WALI_KELAS', 'GURU_MAPEL', 'PIKET', atau 'TENDIK'"
       });
     }
 
@@ -430,6 +457,7 @@ router.post('/', authFlexible, async (req, res) => {
             cleanOptStr(tempat_lahir !== undefined ? tempat_lahir : tempatLahir) ?? null,
           tanggalLahir: parsedTglLahir.provided ? parsedTglLahir.value : null,
           alamat: cleanOptStr(alamat) ?? null,
+          statusKepegawaian: parsedStatusKepeg.provided ? parsedStatusKepeg.value : null,
           namaGuru: namaTarget,
           password: hashedPassword,
           role: roleTarget,
@@ -513,6 +541,8 @@ router.put('/:id', authFlexible, async (req, res) => {
       tanggalLahir,
       alamat,
       status,
+      status_kepegawaian,
+      statusKepegawaian,
       tahun_keluar,
       tahunKeluar,
       nama_guru,
@@ -562,6 +592,19 @@ router.put('/:id', authFlexible, async (req, res) => {
     }
     if (alamat !== undefined) updateData.alamat = cleanOptStr(alamat);
 
+    const parsedStatusKepeg = normalizeStatusKepegawaian(
+      status_kepegawaian !== undefined ? status_kepegawaian : statusKepegawaian
+    );
+    if (parsedStatusKepeg.invalid) {
+      return res.status(400).json({
+        success: false,
+        message: 'Status kepegawaian harus PNS, PPPK, KKI, atau HONORER'
+      });
+    }
+    if (parsedStatusKepeg.provided) {
+      updateData.statusKepegawaian = parsedStatusKepeg.value;
+    }
+
     const parsedTmtKerja = parseOptionalDate(tmt_kerja !== undefined ? tmt_kerja : tmtKerja);
     const parsedTmtSekolah = parseOptionalDate(
       tmt_sekolah !== undefined ? tmt_sekolah : tmtSekolah
@@ -600,7 +643,7 @@ router.put('/:id', authFlexible, async (req, res) => {
         if (!VALID_GURU_ROLES.includes(roleClean)) {
           return res.status(400).json({
             success: false,
-            message: "Role harus 'WALI_KELAS', 'GURU_MAPEL', atau 'PIKET'"
+            message: "Role harus 'WALI_KELAS', 'GURU_MAPEL', 'PIKET', atau 'TENDIK'"
           });
         }
         updateData.role = roleClean;

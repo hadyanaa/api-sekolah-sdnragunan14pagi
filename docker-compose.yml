@@ -42,6 +42,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-$2b$10$8nSzjNUC6gPXXhh9Ojor9.NCjVXId1XimBGk4jMbZgc2qkQqktsg.}
     ports:
       - "5000:5000"
+    networks:
+      - default
+      - nextcloud_net
     group_add:
       - audio
     devices:
@@ -49,6 +52,11 @@ services:
     volumes:
       - audio_data:/app/public/audio
       - tindak_lanjut_data:/app/uploads/tindak-lanjut
+
+networks:
+  nextcloud_net:
+    name: nextcloud_nextcloud-net
+    external: true
 
 volumes:
   postgres_data:

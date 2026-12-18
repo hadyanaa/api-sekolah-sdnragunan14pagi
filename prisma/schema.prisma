@@ -234,6 +234,14 @@ enum RoleGuru {
   WALI_KELAS
   GURU_MAPEL
   PIKET
+  TENDIK
+}
+
+enum StatusKepegawaian {
+  PNS
+  PPPK
+  KKI
+  HONORER
 }
 
 enum StatusGuru {
@@ -296,6 +304,8 @@ model Guru {
   tanggalLahir      DateTime?             @map("tanggal_lahir") @db.Date
   alamat            String?               @db.Text
   status            StatusGuru            @default(AKTIF)
+  statusKepegawaian StatusKepegawaian?    @map("status_kepegawaian")
+  ttdData           String?               @map("ttd_data") @db.Text
   tahunKeluar       String?               @map("tahun_keluar")
   namaGuru          String                @map("nama_guru")
   password          String
@@ -304,6 +314,8 @@ model Guru {
   kelas             Kelas?                @relation("WaliKelas", fields: [kelasId], references: [id], onDelete: SetNull)
   kelasMapel        GuruKelas[]
   riwayatMengajar   RiwayatMengajarGuru[]
+  arsipPegawai      ArsipPegawai[]
+  dokumenAjarAI     DokumenAjarAI[]
 
   createdAt         DateTime              @default(now()) @map("created_at")
   updatedAt         DateTime              @updatedAt @map("updated_at")
@@ -430,5 +442,77 @@ model Absensi {
   @@unique([muridId, tanggal])
   @@index([tanggal])
   @@map("absensi")
+}
+
+// -------------------------------------------------------------
+// 12. PORTAL PEGAWAI (ARSIP NEXTCLOUD & GENERATOR PERANGKAT AJAR AI)
+// -------------------------------------------------------------
+
+model ArsipPegawai {
+  id               Int      @id @default(autoincrement())
+  guruId           Int      @map("guru_id")
+  guru             Guru     @relation(fields: [guruId], references: [id], onDelete: Cascade)
+  kategori         String   // IDENTITAS | SK_KEPEGAWAIAN | PENDIDIKAN | KINERJA | PERANGKAT_AJAR
+  jenisDokumen     String   @map("jenis_dokumen")
+  judul            String?
+  tahun            String?
+  namaFileAsli     String   @map("nama_file_asli")
+  nextcloudPath    String   @map("nextcloud_path")
+  mimeType         String   @map("mime_type")
+  fileSize         Int      @map("file_size")
+  diunggahOlehId   Int?     @map("diunggah_oleh_id")
+  diunggahOlehNama String?  @map("diunggah_oleh_nama")
+
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@index([guruId, kategori])
+  @@map("arsip_pegawai")
+}
+
+model DokumenAjarAI {
+  id            Int      @id @default(autoincrement())
+  guruId        Int?     @map("guru_id")
+  guru          Guru?    @relation(fields: [guruId], references: [id], onDelete: SetNull)
+  pembuatNama   String   @map("pembuat_nama")
+  jenisDokumen  String   @map("jenis_dokumen") // KKTP | MODUL_AJAR | ATP_PROTA | KISI_SOAL | LKPD
+  mataPelajaran String   @map("mata_pelajaran")
+  faseKelas     String   @map("fase_kelas")
+  tahunAjaran   String   @map("tahun_ajaran")
+  judul         String
+  kontenJson    Json     @map("konten_json")
+  isShared      Boolean  @default(true) @map("is_shared")
+  arsipId       Int?     @map("arsip_id")
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([jenisDokumen, mataPelajaran])
+  @@index([guruId])
+  @@map("dokumen_ajar_ai")
+}
+
+model PengaturanPortalPegawai {
+  id             Int      @id @default(1)
+  namaSekolah    String   @default("SDN Ragunan 14 Pagi") @map("nama_sekolah")
+  kotaTitimangsa String   @default("Jakarta") @map("kota_titimangsa")
+  namaKepsek     String   @default("") @map("nama_kepsek")
+  nipKepsek      String   @default("") @map("nip_kepsek")
+  ttdKepsekData  String?  @map("ttd_kepsek_data") @db.Text
+  stempelData    String?  @map("stempel_data") @db.Text
+
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("pengaturan_portal_pegawai")
+}
+
+model KuotaAiHarian {
+  id          Int    @id @default(autoincrement())
+  userKey     String @map("user_key")
+  tanggal     String // YYYY-MM-DD
+  jumlahPakai Int    @default(0) @map("jumlah_pakai")
+
+  @@unique([userKey, tanggal])
+  @@map("kuota_ai_harian")
 }
 

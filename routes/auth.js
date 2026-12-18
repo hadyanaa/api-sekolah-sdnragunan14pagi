@@ -74,6 +74,8 @@ router.post('/login', async (req, res) => {
         nip: guru.username,
         nip_nikki: guru.nipNikki || null,
         nama_guru: guru.namaGuru,
+        jabatan: guru.jabatan || null,
+        status_kepegawaian: guru.statusKepegawaian || null,
         role: guru.role,
         kelas_id: guru.kelasId,
         nama_kelas: guru.kelas ? guru.kelas.namaKelas : null,

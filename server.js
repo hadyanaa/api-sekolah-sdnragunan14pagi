@@ -11,7 +11,9 @@ const PORT = process.env.PORT || 5000;
 const allowedOrigins = [
   'https://sdnragunan14pagi.sch.id',
   'https://absensi.sdnragunan14pagi.sch.id',
+  'https://pegawai.sdnragunan14pagi.sch.id',
   'http://localhost:5173',
+  'http://localhost:5174',
   'http://localhost:3000',
   'http://localhost:5000'
 ];
@@ -58,6 +60,11 @@ const guruRouter = require('./routes/guru');
 const muridRouter = require('./routes/murid');
 const tindakLanjutRouter = require('./routes/tindakLanjut');
 
+// Routes Portal Pegawai (Profil Kepegawaian, Arsip Nextcloud, & Asisten AI)
+const pegawaiRouter = require('./routes/pegawai');
+const arsipRouter = require('./routes/arsip');
+const aiPerangkatRouter = require('./routes/aiPerangkat');
+
 app.use('/api/schedules', schedulesRouter);
 app.use('/api', audioRouter);
 app.use('/api/auth', authGuruRouter);
@@ -66,6 +73,9 @@ app.use('/api/kelas', kelasRouter);
 app.use('/api/guru', guruRouter);
 app.use('/api/murid', tindakLanjutRouter);
 app.use('/api/murid', muridRouter);
+app.use('/api/pegawai', pegawaiRouter);
+app.use('/api/arsip', arsipRouter);
+app.use('/api/ai', aiPerangkatRouter);
 
 // Helper function untuk parsing tanggal aman
 const parseDate = (val) => (val ? new Date(val) : null);
